@@ -1,13 +1,13 @@
 // src/App.jsx
 import { useState, useEffect } from 'react';
-import { Search, PlaySquare, User } from 'lucide-react';
+import { Search, PlaySquare, User, PersonStanding, X } from 'lucide-react';
 import BodyMap from './components/BodyMap.jsx';
 import MedicalReelsFeed from './components/MedicalReelsFeed.jsx';
 import SearchTabView from './components/SearchTabView.jsx';
 import AccountTabView from './components/AccountTabView.jsx';
 import DiseaseDetail from './components/DiseaseDetail.jsx';
 import { saveQuizAttempt } from './utils/storage';
-import { DISEASES } from './data/diseases';
+import { DISEASES, REGION_THEMES } from './data/diseases';
 import { QUIZ_QUESTIONS } from './data/quizzes';
 import {
   GENERAL_BIOLOGY_TOPICS,
@@ -22,6 +22,8 @@ export default function App() {
   const [activeReelRegion, setActiveReelRegion] = useState(null);
   const [focusedItemId, setFocusedItemId] = useState(null);
   const [activeDiseaseModal, setActiveDiseaseModal] = useState(null);
+  const [mobileAtlasOpen, setMobileAtlasOpen] = useState(false);
+
   const [bookmarkedIds, setBookmarkedIds] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('medatlas_bookmarks') || '[]');
@@ -51,6 +53,7 @@ export default function App() {
     setContentSection(section);
     setFocusedItemId(itemId);
     setActiveNav('reels');
+    setMobileAtlasOpen(false);
   };
 
   const handleRecordQuizAnswer = (answerRecord) => {
@@ -58,22 +61,76 @@ export default function App() {
     saveQuizAttempt([answerRecord]);
   };
 
+  const activeRegionLabel =
+    selectedRegion !== 'all'
+      ? REGION_THEMES[selectedRegion]?.label || selectedRegion
+      : activeReelRegion
+      ? REGION_THEMES[activeReelRegion]?.label || activeReelRegion
+      : 'All Regions';
+
   return (
-    <div className="h-screen w-screen overflow-hidden bg-slate-100 text-slate-900 flex flex-col">
-      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 overflow-hidden">
-        {/* LEFT COLUMN: Always-Visible Interactive Anatomical Reference Diagram */}
-        <div className="md:col-span-5 lg:col-span-5 h-full overflow-hidden">
+    <div className="h-dvh w-screen overflow-hidden bg-slate-100 text-slate-900 flex flex-col">
+      {/* MOBILE-ONLY COMPACT ATLAS BAR (Hidden on md+ screens where left map is always visible) */}
+      <div className="md:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0 z-30">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-xs font-extrabold text-slate-900 tracking-tight truncate">
+            MedAtlas
+          </span>
+          <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 truncate">
+            {selectedOrgan ? selectedOrgan.label : activeRegionLabel}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setMobileAtlasOpen((prev) => !prev)}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-colors shrink-0 ${
+            mobileAtlasOpen
+              ? 'bg-slate-900 text-white'
+              : 'bg-blue-600 text-white hover:bg-blue-700'
+          }`}
+        >
+          {mobileAtlasOpen ? (
+            <>
+              <X className="w-3.5 h-3.5" />
+              <span>Close Atlas</span>
+            </>
+          ) : (
+            <>
+              <PersonStanding className="w-3.5 h-3.5" />
+              <span>Body Map</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* MAIN RESPONSIVE WORKSPACE */}
+      <main className="relative flex-1 max-w-7xl w-full mx-auto md:p-4 lg:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 overflow-hidden">
+        {/* LEFT COLUMN: Always Visible on Desktop (md+), Full-Screen Slide-Over Sheet on Mobile */}
+        <div
+          className={`${
+            mobileAtlasOpen
+              ? 'fixed inset-x-0 top-[45px] bottom-14 z-40 p-2 bg-slate-100/95 backdrop-blur-xs flex flex-col'
+              : 'hidden'
+          } md:static md:inset-auto md:p-0 md:bg-transparent md:flex md:col-span-5 lg:col-span-5 h-full overflow-hidden`}
+        >
           <BodyMap
             selectedRegion={selectedRegion}
             selectedOrgan={selectedOrgan}
             activeReelRegion={activeReelRegion}
-            onSelectRegion={setSelectedRegion}
-            onSelectOrgan={setSelectedOrgan}
+            onSelectRegion={(reg) => {
+              setSelectedRegion(reg);
+              if (mobileAtlasOpen) setMobileAtlasOpen(false);
+            }}
+            onSelectOrgan={(org) => {
+              setSelectedOrgan(org);
+              if (org && mobileAtlasOpen) setMobileAtlasOpen(false);
+            }}
           />
         </div>
 
         {/* RIGHT COLUMN: App Viewport + 3-Button Bottom Bar */}
-        <div className="md:col-span-7 lg:col-span-7 h-full flex flex-col rounded-2xl border border-slate-200 shadow-lg bg-white overflow-hidden">
+        <div className="col-span-1 md:col-span-7 lg:col-span-7 h-full flex flex-col md:rounded-2xl md:border md:border-slate-200 md:shadow-lg bg-white overflow-hidden">
           <div className="flex-1 overflow-hidden">
             {activeNav === 'search' && (
               <SearchTabView
@@ -126,11 +183,14 @@ export default function App() {
           {/* Strictly 3-Button Bottom Navigation Bar: Search | Medical Info | Account */}
           <nav
             aria-label="Primary App Navigation"
-            className="h-14 bg-white border-t border-slate-200 grid grid-cols-3 shrink-0"
+            className="h-14 bg-white border-t border-slate-200 grid grid-cols-3 shrink-0 z-30"
           >
             <button
               type="button"
-              onClick={() => setActiveNav('search')}
+              onClick={() => {
+                setMobileAtlasOpen(false);
+                setActiveNav('search');
+              }}
               className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
                 activeNav === 'search'
                   ? 'text-slate-950 font-extrabold'
@@ -143,7 +203,10 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setActiveNav('reels')}
+              onClick={() => {
+                setMobileAtlasOpen(false);
+                setActiveNav('reels');
+              }}
               className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
                 activeNav === 'reels'
                   ? 'text-slate-950 font-extrabold'
@@ -159,7 +222,10 @@ export default function App() {
 
             <button
               type="button"
-              onClick={() => setActiveNav('account')}
+              onClick={() => {
+                setMobileAtlasOpen(false);
+                setActiveNav('account');
+              }}
               className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
                 activeNav === 'account'
                   ? 'text-slate-950 font-extrabold'
