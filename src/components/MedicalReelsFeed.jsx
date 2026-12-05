@@ -70,7 +70,7 @@ function shuffleOptions(options) {
 }
 
 export default function MedicalReelsFeed({
-  contentSection = 'diseases', // 'diseases' | 'biology'
+  contentSection = 'diseases',
   onChangeContentSection,
   diseases = [],
   biologyTopics = [],
@@ -94,7 +94,6 @@ export default function MedicalReelsFeed({
 
   const isBiologySection = contentSection === 'biology';
 
-  // Active Study Reels (either Diseases or General Biology)
   const filteredStudyItems = useMemo(() => {
     if (isBiologySection) {
       return biologyTopics.filter((topic) => {
@@ -127,7 +126,6 @@ export default function MedicalReelsFeed({
     selectedOrgan
   ]);
 
-  // Active Quiz Reels (either Disease Quizzes or General Biology Quizzes)
   const quizReels = useMemo(() => {
     const rawQuestions = isBiologySection ? biologyQuestions : diseaseQuestions;
 
@@ -177,7 +175,6 @@ export default function MedicalReelsFeed({
     diseases
   ]);
 
-  // Jump to a specific item reel if selected from Search tab
   useEffect(() => {
     if (!focusedItemId || !feedContainerRef.current) return;
     setQuizMode(false);
@@ -189,7 +186,6 @@ export default function MedicalReelsFeed({
     }
   }, [focusedItemId, contentSection]);
 
-  // Sync left BodyMap region as user scrolls vertically through reels
   const handleScroll = () => {
     const container = feedContainerRef.current;
     if (!container || !onActiveRegionChange) return;
@@ -246,18 +242,17 @@ export default function MedicalReelsFeed({
   const activeItems = quizMode ? quizReels : filteredStudyItems;
 
   return (
-    <div className="relative h-full flex flex-col bg-slate-950 text-white overflow-hidden">
-      {/* Top Floating Header: Section Switcher (Diseases | General Biology) + Quiz Mode Toggle */}
-      <div className="absolute top-0 inset-x-0 z-20 px-4 pt-3.5 pb-3 bg-gradient-to-b from-black/90 via-black/65 to-transparent space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          {/* Primary Section Segmented Switcher */}
+    <div className="relative h-full min-h-0 flex flex-col bg-slate-950 text-white overflow-hidden">
+      {/* Top Floating Header: Section Switcher + Quiz Mode Toggle */}
+      <div className="absolute top-0 inset-x-0 z-20 px-3 sm:px-4 pt-3 pb-2.5 bg-gradient-to-b from-black/95 via-black/75 to-transparent space-y-2 pointer-events-none">
+        <div className="flex items-center justify-between gap-2 pointer-events-auto">
           <div className="inline-flex items-center p-0.5 rounded-xl bg-white/10 backdrop-blur-xs border border-white/15">
             <button
               type="button"
               onClick={() =>
                 onChangeContentSection && onChangeContentSection('diseases')
               }
-              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-all ${
+              className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-extrabold transition-all ${
                 !isBiologySection
                   ? 'bg-white text-slate-950 shadow-xs'
                   : 'text-slate-300 hover:text-white'
@@ -270,7 +265,7 @@ export default function MedicalReelsFeed({
               onClick={() =>
                 onChangeContentSection && onChangeContentSection('biology')
               }
-              className={`px-3 py-1 rounded-lg text-xs font-extrabold transition-all inline-flex items-center gap-1 ${
+              className={`px-2.5 sm:px-3 py-1 rounded-lg text-xs font-extrabold transition-all inline-flex items-center gap-1 ${
                 isBiologySection
                   ? 'bg-cyan-400 text-slate-950 shadow-xs'
                   : 'text-slate-300 hover:text-white'
@@ -281,24 +276,22 @@ export default function MedicalReelsFeed({
             </button>
           </div>
 
-          {/* Study Reels vs Quiz Mode Toggle */}
           <button
             type="button"
             onClick={() => setQuizMode((prev) => !prev)}
-            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all inline-flex items-center gap-1.5 ${
+            className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all inline-flex items-center gap-1.5 ${
               quizMode
                 ? 'bg-amber-400 text-slate-950 border-amber-300 shadow-xs'
                 : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
             }`}
           >
             <HelpCircle className="w-3.5 h-3.5" />
-            <span>Quiz Mode: {quizMode ? 'ON' : 'OFF'}</span>
+            <span>Quiz: {quizMode ? 'ON' : 'OFF'}</span>
           </button>
         </div>
 
-        {/* Unit Sub-Filter Pills When Viewing General Biology */}
         {isBiologySection && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto">
             {[
               { id: 'all', label: 'All Units' },
               { id: 'Cardiovascular System', label: 'Cardiovascular' },
@@ -312,7 +305,7 @@ export default function MedicalReelsFeed({
                 className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold shrink-0 border transition-colors ${
                   selectedBioUnit === u.id
                     ? 'bg-cyan-400/25 text-cyan-200 border-cyan-300/50'
-                    : 'bg-black/40 text-slate-300 border-white/10 hover:bg-white/10'
+                    : 'bg-black/50 text-slate-300 border-white/10 hover:bg-white/10'
                 }`}
               >
                 {u.label}
@@ -322,11 +315,11 @@ export default function MedicalReelsFeed({
         )}
       </div>
 
-      {/* Vertical Snap-Scrolling Reels Stream */}
+      {/* Single Touch-Scrollable Container (Removed nested overflow-y-auto from child articles) */}
       <div
         ref={feedContainerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto snap-y snap-mandatory no-scrollbar"
+        className="flex-1 min-h-0 overflow-y-auto overscroll-y-contain touch-pan-y md:snap-y md:snap-mandatory no-scrollbar"
       >
         {activeItems.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center p-8 text-center space-y-2">
@@ -334,7 +327,7 @@ export default function MedicalReelsFeed({
               No {isBiologySection ? 'General Biology' : 'Disease'} reels match this filter
             </p>
             <p className="text-xs text-slate-400">
-              Select All on the left body diagram or switch unit filters above.
+              Select All on the body diagram or switch unit filters above.
             </p>
           </div>
         ) : !quizMode && !isBiologySection ? (
@@ -356,10 +349,10 @@ export default function MedicalReelsFeed({
                 key={disease.id}
                 data-reel-id={disease.id}
                 data-reel-region={disease.region}
-                className={`relative h-full w-full snap-start shrink-0 bg-gradient-to-br ${backdrop.gradient} flex flex-col justify-between pt-16 pb-5 px-5 overflow-y-auto no-scrollbar`}
+                className={`relative min-h-full w-full md:snap-start shrink-0 bg-gradient-to-br ${backdrop.gradient} flex flex-col justify-between pt-16 pb-5 px-4 sm:px-5 border-b border-white/10`}
               >
                 <SystemIcon
-                  className="w-56 h-56 absolute right-6 top-16 opacity-[0.07] pointer-events-none"
+                  className="w-48 h-48 sm:w-56 sm:h-56 absolute right-4 top-16 opacity-[0.07] pointer-events-none"
                   style={{ color: backdrop.accent }}
                 />
 
@@ -373,19 +366,19 @@ export default function MedicalReelsFeed({
                       <span>{theme.label}</span>
                     </span>
                     <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/10 text-slate-200">
-                      Diseases • {disease.system}
+                      {disease.system}
                     </span>
                   </div>
 
-                  <span className="text-xs font-semibold text-slate-400">
+                  <span className="text-xs font-semibold text-slate-400 shrink-0">
                     {index + 1} / {filteredStudyItems.length}
                   </span>
                 </div>
 
                 <div className="flex items-end justify-between gap-3 my-auto py-4 z-10">
-                  <div className="flex-1 space-y-3.5 pr-1">
+                  <div className="flex-1 space-y-3 pr-1 min-w-0">
                     <div>
-                      <h2 className="text-2xl font-extrabold text-white leading-tight">
+                      <h2 className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
                         {disease.name}
                       </h2>
                       <p className="text-xs sm:text-sm text-slate-200/90 leading-relaxed mt-1.5">
@@ -429,7 +422,7 @@ export default function MedicalReelsFeed({
                     </div>
                   </div>
 
-                  <div className="flex flex-col items-center gap-4 shrink-0 pb-1">
+                  <div className="flex flex-col items-center gap-3.5 shrink-0 pb-1">
                     <button
                       type="button"
                       onClick={() => onToggleBookmark && onToggleBookmark(disease.id)}
@@ -478,9 +471,9 @@ export default function MedicalReelsFeed({
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-white/10 pt-2.5 z-10">
-                  <span>Scroll down for next clinical disease</span>
+                  <span>Swipe up for next clinical disease</span>
                   <span className="font-semibold text-slate-300">
-                    {disease.sources?.length || 2} verified medical citations
+                    {disease.sources?.length || 2} verified sources
                   </span>
                 </div>
               </article>
@@ -488,10 +481,9 @@ export default function MedicalReelsFeed({
           })
         ) : !quizMode && isBiologySection ? (
           /* =============================================================
-             MODE 2: GENERAL BIOLOGY REVIEW REELS (GRADE 10 MYP UNIT)
+             MODE 2: GENERAL BIOLOGY REVIEW REELS
              ============================================================= */
           filteredStudyItems.map((topic, index) => {
-            const theme = REGION_THEMES[topic.region] || REGION_THEMES.chest;
             const backdrop = SYSTEM_BACKDROPS[topic.system] || {
               gradient: 'from-slate-950 via-cyan-950 to-slate-900',
               accent: '#22d3ee',
@@ -505,10 +497,10 @@ export default function MedicalReelsFeed({
                 key={topic.id}
                 data-reel-id={topic.id}
                 data-reel-region={topic.region}
-                className={`relative h-full w-full snap-start shrink-0 bg-gradient-to-br ${backdrop.gradient} flex flex-col justify-between pt-24 pb-5 px-5 overflow-y-auto no-scrollbar`}
+                className={`relative min-h-full w-full md:snap-start shrink-0 bg-gradient-to-br ${backdrop.gradient} flex flex-col justify-between pt-24 pb-5 px-4 sm:px-5 border-b border-white/10`}
               >
                 <SystemIcon
-                  className="w-56 h-56 absolute right-6 top-20 opacity-[0.07] pointer-events-none"
+                  className="w-48 h-48 sm:w-56 sm:h-56 absolute right-4 top-20 opacity-[0.07] pointer-events-none"
                   style={{ color: backdrop.accent }}
                 />
 
@@ -523,13 +515,13 @@ export default function MedicalReelsFeed({
                     </span>
                   </div>
 
-                  <span className="text-xs font-semibold text-slate-400">
+                  <span className="text-xs font-semibold text-slate-400 shrink-0">
                     {index + 1} / {filteredStudyItems.length}
                   </span>
                 </div>
 
                 <div className="flex items-end justify-between gap-3 my-auto py-3 z-10">
-                  <div className="flex-1 space-y-3 pr-1">
+                  <div className="flex-1 space-y-3 pr-1 min-w-0">
                     <div>
                       <h2 className="text-xl sm:text-2xl font-extrabold text-white leading-tight">
                         {topic.name}
@@ -539,7 +531,6 @@ export default function MedicalReelsFeed({
                       </p>
                     </div>
 
-                    {/* Core Curriculum Concepts */}
                     <div className="space-y-1.5">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
                         MYP Aspect 1 — Core Knowledge &amp; Processes
@@ -556,7 +547,6 @@ export default function MedicalReelsFeed({
                       </div>
                     </div>
 
-                    {/* Optional Heart Diagram 1–14 Key */}
                     {topic.diagramKey && (
                       <div className="p-3 rounded-xl bg-black/40 border border-white/10 space-y-1.5">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-rose-300">
@@ -572,7 +562,6 @@ export default function MedicalReelsFeed({
                       </div>
                     )}
 
-                    {/* Mechanism & Exam Takeaway */}
                     <div className="grid sm:grid-cols-2 gap-2.5">
                       <div className="p-3 rounded-xl bg-black/35 border border-white/10">
                         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
@@ -593,8 +582,7 @@ export default function MedicalReelsFeed({
                     </div>
                   </div>
 
-                  {/* Right Action Rail */}
-                  <div className="flex flex-col items-center gap-4 shrink-0 pb-1">
+                  <div className="flex flex-col items-center gap-3.5 shrink-0 pb-1">
                     <button
                       type="button"
                       onClick={() => onToggleBookmark && onToggleBookmark(topic.id)}
@@ -630,7 +618,7 @@ export default function MedicalReelsFeed({
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-white/10 pt-2.5 z-10">
-                  <span>Scroll down for next Biology Unit topic</span>
+                  <span>Swipe up for next Biology Unit topic</span>
                   <span className="font-semibold text-cyan-300">
                     Grade 10 MYP Science Unit Review
                   </span>
@@ -640,7 +628,7 @@ export default function MedicalReelsFeed({
           })
         ) : (
           /* =============================================================
-             MODE 3: INTERACTIVE QUIZ REELS (FOR DISEASES OR GENERAL BIOLOGY)
+             MODE 3: INTERACTIVE QUIZ REELS
              ============================================================= */
           quizReels.map((reel, index) => {
             const theme = REGION_THEMES[reel.region] || REGION_THEMES.chest;
@@ -657,11 +645,11 @@ export default function MedicalReelsFeed({
               <article
                 key={reel.id}
                 data-reel-region={reel.region}
-                className={`relative h-full w-full snap-start shrink-0 bg-gradient-to-br ${
+                className={`relative min-h-full w-full md:snap-start shrink-0 bg-gradient-to-br ${
                   backdrop.gradient
                 } flex flex-col justify-between ${
                   isBiologySection ? 'pt-24' : 'pt-16'
-                } pb-5 px-5 overflow-y-auto no-scrollbar`}
+                } pb-5 px-4 sm:px-5 border-b border-white/10`}
               >
                 <div className="flex items-center justify-between gap-2 z-10">
                   <div className="flex items-center gap-2 flex-wrap">
@@ -682,13 +670,12 @@ export default function MedicalReelsFeed({
                     </span>
                   </div>
 
-                  <span className="text-xs font-semibold text-slate-400">
+                  <span className="text-xs font-semibold text-slate-400 shrink-0">
                     Q{index + 1} of {quizReels.length}
                   </span>
                 </div>
 
                 <div className="my-auto py-3 space-y-3 z-10">
-                  {/* Contextual Organ & Physiology Background Card */}
                   <div className="rounded-xl bg-white/10 border border-white/15 overflow-hidden">
                     <button
                       type="button"
@@ -769,7 +756,6 @@ export default function MedicalReelsFeed({
                     })}
                   </div>
 
-                  {/* Progressive Clues Drawer */}
                   {!userAnswer && (
                     <div className="space-y-2 pt-0.5">
                       <button
@@ -820,8 +806,8 @@ export default function MedicalReelsFeed({
                 </div>
 
                 <div className="flex items-center justify-between text-[11px] text-slate-400 border-t border-white/10 pt-2 z-10">
-                  <span>Scroll down for the next question</span>
-                  <span>Reference the body diagram on the left anytime</span>
+                  <span>Swipe up for the next question</span>
+                  <span>Tap Body Map anytime for reference</span>
                 </div>
               </article>
             );

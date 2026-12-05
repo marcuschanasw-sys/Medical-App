@@ -15,8 +15,8 @@ import {
 } from './data/generalBiology';
 
 export default function App() {
-  const [activeNav, setActiveNav] = useState('reels'); // 'search' | 'reels' | 'account'
-  const [contentSection, setContentSection] = useState('diseases'); // 'diseases' | 'biology'
+  const [activeNav, setActiveNav] = useState('reels');
+  const [contentSection, setContentSection] = useState('diseases');
   const [selectedRegion, setSelectedRegion] = useState('all');
   const [selectedOrgan, setSelectedOrgan] = useState(null);
   const [activeReelRegion, setActiveReelRegion] = useState(null);
@@ -70,7 +70,7 @@ export default function App() {
 
   return (
     <div className="h-dvh w-screen overflow-hidden bg-slate-100 text-slate-900 flex flex-col">
-      {/* MOBILE-ONLY COMPACT ATLAS BAR (Hidden on md+ screens where left map is always visible) */}
+      {/* MOBILE-ONLY COMPACT ATLAS BAR */}
       <div className="md:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0 z-30">
         <div className="flex items-center gap-2 min-w-0">
           <span className="text-xs font-extrabold text-slate-900 tracking-tight truncate">
@@ -104,15 +104,15 @@ export default function App() {
         </button>
       </div>
 
-      {/* MAIN RESPONSIVE WORKSPACE */}
-      <main className="relative flex-1 max-w-7xl w-full mx-auto md:p-4 lg:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 overflow-hidden">
+      {/* MAIN RESPONSIVE WORKSPACE (min-h-0 & grid-rows-[minmax(0,1fr)] prevent mobile height overflow) */}
+      <main className="relative flex-1 min-h-0 max-w-7xl w-full mx-auto md:p-4 lg:p-5 grid grid-cols-1 grid-rows-[minmax(0,1fr)] md:grid-cols-12 gap-4 overflow-hidden">
         {/* LEFT COLUMN: Always Visible on Desktop (md+), Full-Screen Slide-Over Sheet on Mobile */}
         <div
           className={`${
             mobileAtlasOpen
               ? 'fixed inset-x-0 top-[45px] bottom-14 z-40 p-2 bg-slate-100/95 backdrop-blur-xs flex flex-col'
               : 'hidden'
-          } md:static md:inset-auto md:p-0 md:bg-transparent md:flex md:col-span-5 lg:col-span-5 h-full overflow-hidden`}
+          } md:static md:inset-auto md:p-0 md:bg-transparent md:flex md:col-span-5 lg:col-span-5 h-full min-h-0 overflow-hidden`}
         >
           <BodyMap
             selectedRegion={selectedRegion}
@@ -130,8 +130,8 @@ export default function App() {
         </div>
 
         {/* RIGHT COLUMN: App Viewport + 3-Button Bottom Bar */}
-        <div className="col-span-1 md:col-span-7 lg:col-span-7 h-full flex flex-col md:rounded-2xl md:border md:border-slate-200 md:shadow-lg bg-white overflow-hidden">
-          <div className="flex-1 overflow-hidden">
+        <div className="col-span-1 md:col-span-7 lg:col-span-7 h-full min-h-0 flex flex-col md:rounded-2xl md:border md:border-slate-200 md:shadow-lg bg-white overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-hidden">
             {activeNav === 'search' && (
               <SearchTabView
                 diseases={DISEASES}
