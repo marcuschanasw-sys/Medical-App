@@ -1,1 +1,24 @@
+/* src/index.css */
 @import "tailwindcss";
+
+@keyframes marqueeScrollLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.medatlas-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 1.5rem;
+  animation: marqueeScrollLeft var(--marquee-duration, 75s) linear infinite;
+  will-change: transform;
+}
+
+.medatlas-marquee-track:hover,
+.medatlas-marquee-track.is-paused {
+  animation-play-state: paused;
+}

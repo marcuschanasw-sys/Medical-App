@@ -1,85 +1,176 @@
 // src/App.jsx
 import { useState, useEffect } from 'react';
+import { Search, PlaySquare, User } from 'lucide-react';
 import BodyMap from './components/BodyMap.jsx';
-import DiseaseList from './components/DiseaseList.jsx';
+import MedicalReelsFeed from './components/MedicalReelsFeed.jsx';
+import SearchTabView from './components/SearchTabView.jsx';
+import AccountTabView from './components/AccountTabView.jsx';
 import DiseaseDetail from './components/DiseaseDetail.jsx';
-import QuizEngine from './components/QuizEngine.jsx';
-import FlashcardsView from './components/FlashcardsView.jsx';
-import AnalyticsView from './components/AnalyticsView.jsx';
-import { getQuizHistory, saveQuizAttempt } from './utils/storage';
+import { saveQuizAttempt } from './utils/storage';
 import { DISEASES } from './data/diseases';
 import { QUIZ_QUESTIONS } from './data/quizzes';
+import {
+  GENERAL_BIOLOGY_TOPICS,
+  GENERAL_BIOLOGY_QUIZZES
+} from './data/generalBiology';
 
 export default function App() {
-  const [activeTab, setActiveTab] = useState('map');
+  const [activeNav, setActiveNav] = useState('reels'); // 'search' | 'reels' | 'account'
+  const [contentSection, setContentSection] = useState('diseases'); // 'diseases' | 'biology'
   const [selectedRegion, setSelectedRegion] = useState('all');
+  const [selectedOrgan, setSelectedOrgan] = useState(null);
+  const [activeReelRegion, setActiveReelRegion] = useState(null);
+  const [focusedItemId, setFocusedItemId] = useState(null);
   const [activeDiseaseModal, setActiveDiseaseModal] = useState(null);
-  const [quizHistory, setQuizHistory] = useState([]);
+  const [bookmarkedIds, setBookmarkedIds] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('medatlas_bookmarks') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [sessionAnswers, setSessionAnswers] = useState([]);
 
   useEffect(() => {
-    setQuizHistory(getQuizHistory());
-  }, []);
+    try {
+      localStorage.setItem('medatlas_bookmarks', JSON.stringify(bookmarkedIds));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [bookmarkedIds]);
 
-  const handleQuizCompletion = (answers) => {
-    const updatedHistory = saveQuizAttempt(answers);
-    setQuizHistory(updatedHistory);
-    setActiveTab('analytics');
+  const handleToggleBookmark = (itemId) => {
+    setBookmarkedIds((prev) =>
+      prev.includes(itemId)
+        ? prev.filter((id) => id !== itemId)
+        : [...prev, itemId]
+    );
+  };
+
+  const handleJumpToReel = (itemId, section = 'diseases') => {
+    setContentSection(section);
+    setFocusedItemId(itemId);
+    setActiveNav('reels');
+  };
+
+  const handleRecordQuizAnswer = (answerRecord) => {
+    setSessionAnswers((prev) => [...prev, answerRecord]);
+    saveQuizAttempt([answerRecord]);
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="bg-white border-b border-slate-200 px-6 py-4">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <h1 className="text-lg font-extrabold text-slate-900">
-            MedAtlas <span className="text-blue-600">Clinical Explorer</span>
-          </h1>
-          <nav className="flex flex-wrap gap-2">
-            {[
-              { id: 'map', label: 'Body Map & Database' },
-              { id: 'flashcards', label: 'Leitner Flashcards' },
-              { id: 'quiz', label: 'Diagnostic Quiz' },
-              { id: 'analytics', label: 'Score Analytics' }
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                  activeTab === tab.id
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+    <div className="h-screen w-screen overflow-hidden bg-slate-100 text-slate-900 flex flex-col">
+      <main className="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 overflow-hidden">
+        {/* LEFT COLUMN: Always-Visible Interactive Anatomical Reference Diagram */}
+        <div className="md:col-span-5 lg:col-span-5 h-full overflow-hidden">
+          <BodyMap
+            selectedRegion={selectedRegion}
+            selectedOrgan={selectedOrgan}
+            activeReelRegion={activeReelRegion}
+            onSelectRegion={setSelectedRegion}
+            onSelectOrgan={setSelectedOrgan}
+          />
+        </div>
+
+        {/* RIGHT COLUMN: App Viewport + 3-Button Bottom Bar */}
+        <div className="md:col-span-7 lg:col-span-7 h-full flex flex-col rounded-2xl border border-slate-200 shadow-lg bg-white overflow-hidden">
+          <div className="flex-1 overflow-hidden">
+            {activeNav === 'search' && (
+              <SearchTabView
+                diseases={DISEASES}
+                biologyTopics={GENERAL_BIOLOGY_TOPICS}
+                selectedRegion={selectedRegion}
+                onSelectRegion={(reg) => {
+                  setSelectedOrgan(null);
+                  setSelectedRegion(reg);
+                }}
+                onJumpToReel={handleJumpToReel}
+              />
+            )}
+
+            {activeNav === 'reels' && (
+              <MedicalReelsFeed
+                contentSection={contentSection}
+                onChangeContentSection={setContentSection}
+                diseases={DISEASES}
+                biologyTopics={GENERAL_BIOLOGY_TOPICS}
+                diseaseQuestions={QUIZ_QUESTIONS}
+                biologyQuestions={GENERAL_BIOLOGY_QUIZZES}
+                selectedRegion={selectedRegion}
+                selectedOrgan={selectedOrgan}
+                focusedItemId={focusedItemId}
+                bookmarkedIds={bookmarkedIds}
+                onToggleBookmark={handleToggleBookmark}
+                onOpenDiseaseDetail={setActiveDiseaseModal}
+                onActiveRegionChange={setActiveReelRegion}
+                onRecordQuizAnswer={handleRecordQuizAnswer}
+              />
+            )}
+
+            {activeNav === 'account' && (
+              <AccountTabView
+                diseases={[...DISEASES, ...GENERAL_BIOLOGY_TOPICS]}
+                bookmarkedIds={bookmarkedIds}
+                sessionAnswers={sessionAnswers}
+                onOpenDiseaseDetail={(item) => {
+                  if (item.category === 'General Biology') {
+                    handleJumpToReel(item.id, 'biology');
+                  } else {
+                    setActiveDiseaseModal(item);
+                  }
+                }}
+              />
+            )}
+          </div>
+
+          {/* Strictly 3-Button Bottom Navigation Bar: Search | Medical Info | Account */}
+          <nav
+            aria-label="Primary App Navigation"
+            className="h-14 bg-white border-t border-slate-200 grid grid-cols-3 shrink-0"
+          >
+            <button
+              type="button"
+              onClick={() => setActiveNav('search')}
+              className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                activeNav === 'search'
+                  ? 'text-slate-950 font-extrabold'
+                  : 'text-slate-400 hover:text-slate-700 font-medium'
+              }`}
+            >
+              <Search className="w-5 h-5" strokeWidth={activeNav === 'search' ? 2.5 : 1.9} />
+              <span className="text-[10px]">Search</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveNav('reels')}
+              className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                activeNav === 'reels'
+                  ? 'text-slate-950 font-extrabold'
+                  : 'text-slate-400 hover:text-slate-700 font-medium'
+              }`}
+            >
+              <PlaySquare
+                className="w-5 h-5"
+                strokeWidth={activeNav === 'reels' ? 2.5 : 1.9}
+              />
+              <span className="text-[10px]">Medical Info</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveNav('account')}
+              className={`flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                activeNav === 'account'
+                  ? 'text-slate-950 font-extrabold'
+                  : 'text-slate-400 hover:text-slate-700 font-medium'
+              }`}
+            >
+              <User className="w-5 h-5" strokeWidth={activeNav === 'account' ? 2.5 : 1.9} />
+              <span className="text-[10px]">Account</span>
+            </button>
           </nav>
         </div>
-      </header>
-
-      <main className="max-w-6xl mx-auto p-6">
-        {activeTab === 'map' && (
-          <div className="grid md:grid-cols-12 gap-6 items-start">
-            <div className="md:col-span-5">
-              <BodyMap selectedRegion={selectedRegion} onSelectRegion={setSelectedRegion} />
-            </div>
-            <div className="md:col-span-7">
-              <DiseaseList
-                diseases={DISEASES}
-                selectedRegion={selectedRegion}
-                onClearRegion={() => setSelectedRegion('all')}
-                onSelectDisease={setActiveDiseaseModal}
-              />
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'flashcards' && <FlashcardsView diseases={DISEASES} />}
-
-        {activeTab === 'quiz' && (
-          <QuizEngine questions={QUIZ_QUESTIONS} onCompleteQuiz={handleQuizCompletion} />
-        )}
-
-        {activeTab === 'analytics' && <AnalyticsView history={quizHistory} />}
       </main>
 
       <DiseaseDetail
